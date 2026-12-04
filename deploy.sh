@@ -41,8 +41,10 @@ if [ ! -d "$APP_DIR/.git" ]; then
   TMP_DIR="$(mktemp -d)"
   trap 'rm -rf "$TMP_DIR"' EXIT
   git clone --branch "$BRANCH" "$REPO_URL" "$TMP_DIR/repo"
-  # deploy.sh yang sedang berjalan tidak ikut ditimpa.
+  # deploy.sh diganti lewat mv supaya inode skrip yang sedang berjalan tetap hidup.
   tar -C "$TMP_DIR/repo" --exclude=./deploy.sh -cf - . | tar -C "$APP_DIR" -xf -
+  cp -a "$TMP_DIR/repo/deploy.sh" "$APP_DIR/deploy.sh.new"
+  mv -f "$APP_DIR/deploy.sh.new" "$APP_DIR/deploy.sh"
   rm -rf "$TMP_DIR"
   trap - EXIT
 fi

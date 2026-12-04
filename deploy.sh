@@ -92,10 +92,19 @@ done
 [ "$READY" -eq 1 ] || fail "Aplikasi tidak merespons di port $APP_PORT. Cek: pm2 logs $APP_NAME"
 log "Aplikasi siap"
 
-# --- 6. Nginx ---
-if command -v nginx >/dev/null 2>&1; then
-  log "Menulis konfigurasi Nginx /etc/nginx/sites-available/$APP_NAME"
-  sudo tee "/etc/nginx/sites-available/$APP_NAME" >/dev/null <<EOF
+# --- 6. UFW ---
+# Dijalankan sebelum Nginx supaya port aplikasi tetap terbuka walau Nginx gagal.
+if command -v ufw >/dev/null 2>&1; then
+  log "Membuka port $APP_PORT/tcp dan 80/tcp di UFW"
+  sudo ufw allow "$APP_PORT/tcp" comment "$APP_NAME app"
+  sudo ufw allow 80/tcp comment "nginx http"
+else
+  log "UFW tidak ditemukan, langkah firewall dilewati"
+fi
+
+# --- 7. Nginx ---
+NGINX_CONFIG="$(
+  cat <<EOF
 server {
     listen 80;
     listen [::]:80;
@@ -116,21 +125,21 @@ server {
     }
 }
 EOF
+)"
 
+if [ -d /etc/nginx/sites-available ]; then
+  log "Menulis konfigurasi Nginx /etc/nginx/sites-available/$APP_NAME"
+  printf '%s\n' "$NGINX_CONFIG" | sudo tee "/etc/nginx/sites-available/$APP_NAME" >/dev/null
   sudo ln -sfn "/etc/nginx/sites-available/$APP_NAME" "/etc/nginx/sites-enabled/$APP_NAME"
   sudo nginx -t
   sudo systemctl reload nginx
+elif [ -d /www/server/panel/vhost/nginx ]; then
+  log "Menulis konfigurasi Nginx panel /www/server/panel/vhost/nginx/$APP_NAME.conf"
+  printf '%s\n' "$NGINX_CONFIG" | sudo tee "/www/server/panel/vhost/nginx/$APP_NAME.conf" >/dev/null
+  sudo /www/server/nginx/sbin/nginx -t
+  sudo systemctl reload nginx
 else
-  log "Nginx tidak ditemukan, langkah konfigurasi Nginx dilewati"
-fi
-
-# --- 7. UFW ---
-if command -v ufw >/dev/null 2>&1; then
-  log "Membuka port $APP_PORT/tcp dan 80/tcp di UFW"
-  sudo ufw allow "$APP_PORT/tcp" comment "$APP_NAME app" >/dev/null
-  sudo ufw allow 80/tcp comment "nginx http" >/dev/null
-else
-  log "UFW tidak ditemukan, langkah firewall dilewati"
+  log "PERINGATAN: direktori konfigurasi Nginx tidak dikenali, langkah Nginx dilewati"
 fi
 
 log "Deploy selesai. Aplikasi berjalan di http://$APP_BIND:$APP_PORT"

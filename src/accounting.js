@@ -1,4 +1,4 @@
-export function buildAccountingReport(db, { startDate, endDate } = {}) {
+export function buildAccountingReport(db, { startDate, endDate, includeDetails = true } = {}) {
   const clauses = [];
   const params = [];
   if (startDate) {
@@ -48,16 +48,18 @@ export function buildAccountingReport(db, { startDate, endDate } = {}) {
   };
 
   const postEntry = (tx, kode, nama, tipe, normalBalance, debit, kredit) => {
-    journal.push({
-      tx_id: tx.id,
-      tanggal: tx.tanggal,
-      kode_akun: kode,
-      nama_akun: nama,
-      uraian: `${tx.sheet_name} - ${tx.pos_item}${tx.keterangan ? ` (${tx.keterangan})` : ''}`,
-      metode: tx.metode,
-      debit,
-      kredit,
-    });
+    if (includeDetails) {
+      journal.push({
+        tx_id: tx.id,
+        tanggal: tx.tanggal,
+        kode_akun: kode,
+        nama_akun: nama,
+        uraian: `${tx.sheet_name} - ${tx.pos_item}${tx.keterangan ? ` (${tx.keterangan})` : ''}`,
+        metode: tx.metode,
+        debit,
+        kredit,
+      });
+    }
 
     const acc = ensureAccount(kode, nama, tipe, normalBalance);
     acc.total_debit += debit;
@@ -67,14 +69,16 @@ export function buildAccountingReport(db, { startDate, endDate } = {}) {
         ? acc.total_debit - acc.total_kredit
         : acc.total_kredit - acc.total_debit;
     acc.saldo = rawSaldo;
-    acc.entries.push({
-      tanggal: tx.tanggal,
-      uraian: `${tx.sheet_name} - ${tx.pos_item}`,
-      keterangan: tx.keterangan || '-',
-      debit,
-      kredit,
-      saldo: rawSaldo,
-    });
+    if (includeDetails) {
+      acc.entries.push({
+        tanggal: tx.tanggal,
+        uraian: `${tx.sheet_name} - ${tx.pos_item}`,
+        keterangan: tx.keterangan || '-',
+        debit,
+        kredit,
+        saldo: rawSaldo,
+      });
+    }
   };
 
   let cashInOperasi = 0;

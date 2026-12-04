@@ -11,6 +11,9 @@ export function initDatabase(dbPath = DEFAULT_DB_PATH) {
   }
   const db = new DatabaseSync(dbPath);
   db.exec('PRAGMA foreign_keys = ON;');
+  if (dbPath !== ':memory:') {
+    db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
+  }
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
@@ -50,6 +53,10 @@ export function initDatabase(dbPath = DEFAULT_DB_PATH) {
       FOREIGN KEY (category_id) REFERENCES categories(id),
       FOREIGN KEY (created_by) REFERENCES users(id)
     );
+
+    CREATE INDEX IF NOT EXISTS idx_transactions_tanggal ON transactions(tanggal);
+    CREATE INDEX IF NOT EXISTS idx_transactions_type ON transactions(type);
+    CREATE INDEX IF NOT EXISTS idx_transactions_category_id ON transactions(category_id);
   `);
 
   seedUsers(db);

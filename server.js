@@ -4,9 +4,6 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import express from 'express';
 import multer from 'multer';
-import * as mupdf from 'mupdf';
-import PDFDocument from 'pdfkit';
-import sharp from 'sharp';
 import { buildAccountingReport } from './src/accounting.js';
 import {
   clearSessionCookie,
@@ -25,23 +22,52 @@ const ALLOWED_UPLOAD_MIME = new Set([
   'application/pdf',
 ]);
 
+let sharpPromise;
+async function getSharp() {
+  if (!sharpPromise) {
+    sharpPromise = import('sharp').then(({ default: sharp }) => {
+      sharp.cache(false);
+      sharp.concurrency(1);
+      return sharp;
+    });
+  }
+  return sharpPromise;
+}
+
+async function getPdfDocument() {
+  const { default: PDFDocument } = await import('pdfkit');
+  return PDFDocument;
+}
+
 async function convertBufferToJpg1080p(buffer, mimetype) {
   let imageBuffer = buffer;
-  if (mimetype === 'application/pdf') {
-    const doc = mupdf.Document.openDocument(buffer, 'application/pdf');
-    if (doc.countPages() === 0) {
-      throw new Error('Berkas PDF kosong dan tidak memiliki halaman.');
+  const isPdf = mimetype === 'application/pdf';
+  if (isPdf) {
+    const mupdf = await import('mupdf');
+    let doc;
+    let page;
+    let pixmap;
+    try {
+      doc = mupdf.Document.openDocument(buffer, 'application/pdf');
+      if (doc.countPages() === 0) {
+        throw new Error('Berkas PDF kosong dan tidak memiliki halaman.');
+      }
+      page = doc.loadPage(0);
+      pixmap = page.toPixmap(
+        mupdf.Matrix.scale(2, 2),
+        mupdf.ColorSpace.DeviceRGB,
+        false,
+        true
+      );
+      imageBuffer = Buffer.from(pixmap.asPNG());
+    } finally {
+      pixmap?.destroy?.();
+      page?.destroy?.();
+      doc?.destroy?.();
     }
-    const page = doc.loadPage(0);
-    const pixmap = page.toPixmap(
-      mupdf.Matrix.scale(2, 2),
-      mupdf.ColorSpace.DeviceRGB,
-      false,
-      true
-    );
-    imageBuffer = Buffer.from(pixmap.asPNG());
   }
 
+  const sharp = await getSharp();
   return sharp(imageBuffer)
     .rotate()
     .resize({
@@ -257,7 +283,7 @@ export function createApp({
     res.json({ report });
   });
 
-  app.get('/api/reports/accounting-pdf', requireAuth, requireRole('akuntan'), (req, res) => {
+  app.get('/api/reports/accounting-pdf', requireAuth, requireRole('akuntan'), async (req, res) => {
     const { start_date, end_date } = req.query;
     if (start_date && end_date && start_date > end_date) {
       return res.status(400).json({ error: 'Tanggal awal tidak boleh melebihi tanggal akhir.' });
@@ -265,8 +291,10 @@ export function createApp({
     const report = buildAccountingReport(db, {
       startDate: start_date ? String(start_date) : null,
       endDate: end_date ? String(end_date) : null,
+      includeDetails: false,
     });
 
+    const PDFDocument = await getPdfDocument();
     const doc = new PDFDocument({ size: 'A4', margin: 40 });
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
@@ -372,7 +400,7 @@ export function createApp({
   });
 
   // --- EXPORT BUKTI PEMBELIAN TO PDF (ADMIN ONLY, 4 BUKTI PER HALAMAN A4 / F4) ---
-  app.get('/api/transactions/export-pdf', requireAuth, requireRole('admin'), (req, res) => {
+  app.get('/api/transactions/export-pdf', requireAuth, requireRole('admin'), async (req, res) => {
     const { start_date, end_date, paper = 'A4' } = req.query;
     if (!start_date || !end_date) {
       return res.status(400).json({ error: 'Pilih tanggal awal dan tanggal akhir terlebih dahulu.' });
@@ -409,6 +437,7 @@ export function createApp({
     const paperUpper = String(paper).toUpperCase() === 'F4' ? 'F4' : 'A4';
     const pageSize = paperUpper === 'F4' ? [609.45, 935.43] : [595.28, 841.89];
 
+    const PDFDocument = await getPdfDocument();
     const doc = new PDFDocument({
       size: pageSize,
       margin: 28,
@@ -586,103 +615,111 @@ export function createApp({
     res.json({ transactions: rows });
   });
 
-  app.post('/api/transactions', requireAuth, (req, res) => {
+  app.post('/api/transactions', requireAuth, requireRole('akuntan', 'admin'), (req, res) => {
     upload.single('bukti')(req, res, async (err) => {
-      if (err) {
-        return res.status(400).json({ error: err.message || 'Gagal mengunggah berkas.' });
-      }
+      try {
+        if (err) {
+          return res.status(400).json({ error: err.message || 'Gagal mengunggah berkas.' });
+        }
 
-      const { type, category_id, pos_item, unit_jenjang, tanggal, nominal, metode, keterangan } =
-        req.body || {};
+        const { type, category_id, pos_item, unit_jenjang, tanggal, nominal, metode, keterangan } =
+          req.body || {};
 
-      if (type !== 'pendapatan' && type !== 'pengeluaran') {
-        return res.status(400).json({ error: 'Jenis transaksi tidak valid.' });
-      }
+        if (type !== 'pendapatan' && type !== 'pengeluaran') {
+          return res.status(400).json({ error: 'Jenis transaksi tidak valid.' });
+        }
 
-      if (type === 'pendapatan' && req.user.role !== 'akuntan') {
-        return res.status(403).json({
-          error: 'Akses ditolak. Hanya Akuntan yang dapat mencatat Pendapatan.',
-        });
-      }
-      if (type === 'pengeluaran' && req.user.role !== 'admin') {
-        return res.status(403).json({
-          error: 'Akses ditolak. Hanya Admin Sekolah yang dapat mencatat Pengeluaran.',
-        });
-      }
-
-      const catId = Number(category_id);
-      const cleanNominal = String(nominal ?? '').replace(/\./g, '');
-      const amount = Number(cleanNominal);
-      if (!catId || !pos_item || !tanggal || !Number.isFinite(amount) || amount <= 0) {
-        return res.status(400).json({
-          error: 'Lengkapi kategori, pos utama, tanggal, dan nominal lebih dari 0.',
-        });
-      }
-
-      const validMetode = metode === 'Tunai' ? 'Tunai' : 'Transfer';
-
-      const category = db
-        .prepare('SELECT id, type FROM categories WHERE id = ?')
-        .get(catId);
-
-      if (!category || category.type !== type) {
-        return res.status(400).json({ error: 'Kategori tidak sesuai dengan jenis transaksi.' });
-      }
-
-      let buktiPath = null;
-      if (type === 'pengeluaran' && req.file) {
-        try {
-          const jpgBuffer = await convertBufferToJpg1080p(req.file.buffer, req.file.mimetype);
-          const filename = `bukti-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.jpg`;
-          fs.writeFileSync(path.join(uploadDir, filename), jpgBuffer);
-          buktiPath = `/uploads/${filename}`;
-        } catch (convErr) {
-          return res.status(400).json({
-            error: `Gagal memproses berkas bukti: ${convErr.message}`,
+        if (type === 'pendapatan' && req.user.role !== 'akuntan') {
+          return res.status(403).json({
+            error: 'Akses ditolak. Hanya Akuntan yang dapat mencatat Pendapatan.',
           });
         }
+        if (type === 'pengeluaran' && req.user.role !== 'admin') {
+          return res.status(403).json({
+            error: 'Akses ditolak. Hanya Admin Sekolah yang dapat mencatat Pengeluaran.',
+          });
+        }
+
+        const catId = Number(category_id);
+        const cleanNominal = String(nominal ?? '').replace(/\./g, '');
+        const amount = Number(cleanNominal);
+        if (!catId || !pos_item || !tanggal || !Number.isFinite(amount) || amount <= 0) {
+          return res.status(400).json({
+            error: 'Lengkapi kategori, pos utama, tanggal, dan nominal lebih dari 0.',
+          });
+        }
+
+        const validMetode = metode === 'Tunai' ? 'Tunai' : 'Transfer';
+
+        const category = db
+          .prepare('SELECT id, type FROM categories WHERE id = ?')
+          .get(catId);
+
+        if (!category || category.type !== type) {
+          return res.status(400).json({ error: 'Kategori tidak sesuai dengan jenis transaksi.' });
+        }
+
+        let buktiPath = null;
+        if (type === 'pengeluaran' && req.file) {
+          try {
+            const jpgBuffer = await convertBufferToJpg1080p(req.file.buffer, req.file.mimetype);
+            const filename = `bukti-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.jpg`;
+            fs.writeFileSync(path.join(uploadDir, filename), jpgBuffer);
+            buktiPath = `/uploads/${filename}`;
+          } catch (convErr) {
+            return res.status(400).json({
+              error: `Gagal memproses berkas bukti: ${convErr.message}`,
+            });
+          } finally {
+            req.file.buffer = null;
+          }
+        }
+
+        const result = db
+          .prepare(
+            `
+            INSERT INTO transactions (
+              type, category_id, pos_item, unit_jenjang, tanggal, nominal, metode, keterangan, bukti_path, created_by
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `
+          )
+          .run(
+            type,
+            catId,
+            String(pos_item).trim(),
+            String(unit_jenjang || 'Bersama').trim(),
+            String(tanggal).trim(),
+            Math.round(amount),
+            validMetode,
+            String(keterangan || '').trim(),
+            buktiPath,
+            req.user.id
+          );
+
+        const created = db
+          .prepare(
+            `
+            SELECT
+              t.*,
+              c.sheet_name,
+              c.display_name AS category_name,
+              c.kode_akun,
+              u.name AS inputer_name,
+              u.role AS inputer_role
+            FROM transactions t
+            JOIN categories c ON c.id = t.category_id
+            JOIN users u ON u.id = t.created_by
+            WHERE t.id = ?
+          `
+          )
+          .get(result.lastInsertRowid);
+
+        res.status(201).json({ transaction: created });
+      } finally {
+        if (req.file) {
+          req.file.buffer = null;
+        }
       }
-
-      const result = db
-        .prepare(
-          `
-          INSERT INTO transactions (
-            type, category_id, pos_item, unit_jenjang, tanggal, nominal, metode, keterangan, bukti_path, created_by
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `
-        )
-        .run(
-          type,
-          catId,
-          String(pos_item).trim(),
-          String(unit_jenjang || 'Bersama').trim(),
-          String(tanggal).trim(),
-          Math.round(amount),
-          validMetode,
-          String(keterangan || '').trim(),
-          buktiPath,
-          req.user.id
-        );
-
-      const created = db
-        .prepare(
-          `
-          SELECT
-            t.*,
-            c.sheet_name,
-            c.display_name AS category_name,
-            c.kode_akun,
-            u.name AS inputer_name,
-            u.role AS inputer_role
-          FROM transactions t
-          JOIN categories c ON c.id = t.category_id
-          JOIN users u ON u.id = t.created_by
-          WHERE t.id = ?
-        `
-        )
-        .get(result.lastInsertRowid);
-
-      res.status(201).json({ transaction: created });
     });
   });
 

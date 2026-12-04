@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akunting Mumtaz</title>
+  <link rel="icon" type="image/png" href="/assets/mumtaz.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              50: '#eef2ff',
+              100: '#dde5fb',
+              200: '#c2cff7',
+              700: '#1e2c6b',
+              800: '#152052',
+              900: '#0d1538',
+              950: '#080d26',
+            },
+            gold: {
+              100: '#fef9c3',
+              200: '#fef08a',
+              400: '#facc15',
+              500: '#eab308',
+              600: '#ca8a04',
+              700: '#a16207',
+            },
+          },
+          fontFamily: {
+            sans: ['Fira Sans', 'system-ui', 'sans-serif'],
+            mono: ['Fira Code', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Fira Sans', system-ui, -apple-system, sans-serif;
+      background-color: #f1f4f9;
+      color: #0d1538;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #login-view, #app-view, #img-modal {
+        display: none !important;
+      }
+      #print-area {
+        display: block !important;
+      }
+      .print-page {
+        page-break-after: always;
+        break-after: page;
+        padding: 10mm;
+        box-sizing: border-box;
+      }
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .print-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 8mm;
+        height: calc(100% - 18mm);
+      }
+      .print-card {
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        break-inside: avoid;
+        overflow: hidden;
+      }
+      .print-card img {
+        width: 100%;
+        height: 100%;
+        max-height: 92mm;
+        object-fit: contain;
+        margin-top: 4px;
+      }
+    }
+  </style>
+  <style id="print-page-size"></style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- HALAMAN MASUK -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center px-4 py-10 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 relative overflow-hidden">
+    <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-gold-500/10 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-navy-700/40 blur-3xl pointer-events-none"></div>
+
+    <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-gold-400/30 p-8">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center p-1.5 rounded-full bg-gradient-to-tr from-navy-900 to-navy-700 ring-4 ring-gold-400/50 shadow-lg mb-3">
+          <img src="/assets/mumtaz.png" alt="Logo Sekolah Islam Mumtaz" class="w-20 h-20 rounded-full object-contain bg-white" />
+        </div>
+        <h1 class="text-2xl font-bold text-navy-900 tracking-tight">Akunting Mumtaz</h1>
+        <p class="text-sm text-slate-600 mt-1">Sekolah Islam Mumtaz</p>
+        <div class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-navy-50 border border-navy-200 px-3 py-0.5 text-[11px] font-semibold text-navy-800">
+          <span class="w-1.5 h-1.5 rounded-full bg-gold-500"></span>
+          Yayasan Munazarah · Bandar Lampung
+        </div>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="username" class="block text-xs font-semibold uppercase tracking-wide text-navy-800 mb-1.5">Username</label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            required
+            autocomplete="username"
+            placeholder="Masukkan username Anda"
+            class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-navy-900 focus:border-navy-700 focus:outline-none focus:ring-2 focus:ring-gold-400/50 transition"
+          />
+        </div>
+        <div>
+          <label for="password" class="block text-xs font-semibold uppercase tracking-wide text-navy-800 mb-1.5">Kata sandi</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="Masukkan kata sandi"
+            class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-navy-900 focus:border-navy-700 focus:outline-none focus:ring-2 focus:ring-gold-400/50 transition"
+          />
+        </div>
+
+        <div id="login-error" class="hidden rounded-lg bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-sm text-rose-700"></div>
+
+        <button
+          type="submit"
+          class="w-full rounded-lg bg-navy-900 hover:bg-navy-800 text-gold-400 font-semibold py-2.5 px-4 text-sm shadow-md border border-gold-500/40 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold-400"
+        >
+          Masuk
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-slate-200 text-xs text-slate-600 space-y-2">
+        <p class="font-semibold text-navy-900">Masuk cepat sebagai:</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" data-demo-user="akuntan" data-demo-pass="mumtaz123" class="text-left rounded-xl border border-slate-200 hover:border-navy-700 hover:bg-navy-50/70 p-3 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold-400">
+            <div class="font-semibold text-navy-900">Akuntan</div>
+            <div class="text-slate-500 text-[11px]">Pendapatan & Laporan</div>
+            <div class="mt-1.5 font-mono text-[11px] text-navy-700 bg-navy-50 px-1.5 py-0.5 rounded inline-block">akuntan / mumtaz123</div>
+          </button>
+          <button type="button" data-demo-user="admin" data-demo-pass="admin123" class="text-left rounded-xl border border-slate-200 hover:border-gold-600 hover:bg-gold-100/40 p-3 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold-400">
+            <div class="font-semibold text-navy-900">Admin Sekolah</div>
+            <div class="text-slate-500 text-[11px]">Pengeluaran</div>
+            <div class="mt-1.5 font-mono text-[11px] text-gold-700 bg-gold-100/70 px-1.5 py-0.5 rounded inline-block">admin / admin123</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HALAMAN APLIKASI -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <!-- SIDEBAR -->
+    <aside class="bg-navy-950 text-white lg:w-64 lg:min-h-screen lg:sticky lg:top-0 flex flex-col border-b lg:border-b-0 lg:border-r border-navy-800 z-30 shrink-0">
+      <div class="px-5 py-4 flex items-center justify-start gap-3 border-b border-navy-800">
+        <div class="flex items-center gap-3">
+          <img src="/assets/mumtaz.png" alt="Logo Sekolah Islam Mumtaz" class="w-10 h-10 rounded-full object-contain bg-white ring-2 ring-gold-400/70 shrink-0" />
+          <div>
+            <div class="font-bold text-sm text-white leading-tight">Akunting Mumtaz</div>
+            <div class="text-[11px] text-gold-400 font-medium">Sekolah Islam Mumtaz</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex lg:flex-col gap-1 p-2.5 overflow-x-auto lg:overflow-visible flex-1" aria-label="Menu Utama">
+        <button data-tab="dashboard" data-role="akuntan" class="tab-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition whitespace-nowrap cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          <span>Ringkasan RKAS</span>
+        </button>
+        <button data-tab="pendapatan" data-role="akuntan" class="tab-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition whitespace-nowrap cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-5 5m5-5l5 5"/></svg>
+          <span>Pendapatan</span>
+        </button>
+        <button data-tab="pengeluaran" data-role="akuntan,admin" class="tab-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition whitespace-nowrap cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m0 0l-5-5m5 5l5-5"/></svg>
+          <span>Pengeluaran</span>
+        </button>
+        <button data-tab="pos" data-role="akuntan" class="tab-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition whitespace-nowrap cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>Pos Anggaran</span>
+        </button>
+        <button data-tab="laporan" data-role="akuntan" class="tab-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition whitespace-nowrap cursor-pointer text-left">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>Laporan Akuntansi</span>
+        </button>
+      </nav>
+
+      <div class="hidden lg:block p-4 border-t border-navy-800 bg-navy-900/60">
+        <div class="min-w-0">
+          <div id="user-name" class="text-sm font-semibold text-white truncate"></div>
+          <div id="user-role-badge" class="text-xs font-medium mt-0.5 truncate"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- WORKSPACE UTAMA -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-sm min-w-0">
+          <span class="font-semibold text-navy-900 truncate" id="page-title">Ringkasan RKAS</span>
+          <span class="text-slate-300 hidden sm:inline">/</span>
+          <span class="text-xs text-slate-500 hidden sm:inline">Akunting Mumtaz</span>
+        </div>
+        <div class="flex items-center gap-2.5 shrink-0">
+          <span id="user-role-pill" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"></span>
+          <button
+            id="logout-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-gold-400 text-xs font-semibold px-3 py-1.5 border border-gold-500/40 transition cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1"/></svg>
+            <span>Keluar</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">
+        <!-- TAB: RINGKASAN RKAS (KHUSUS AKUNTAN) -->
+        <section id="tab-dashboard" class="tab-panel hidden space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs border-l-4 border-l-navy-800">
+              <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Realisasi Pendapatan</div>
+              <div id="kpi-real-inc" class="text-2xl font-bold text-navy-900 mt-1 tabular-nums font-mono">Rp 0</div>
+              <div id="kpi-pagu-inc" class="text-xs text-slate-500 mt-2 tabular-nums">Pagu 100%: Rp 0</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs border-l-4 border-l-gold-500">
+              <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Realisasi Pengeluaran</div>
+              <div id="kpi-real-exp" class="text-2xl font-bold text-navy-900 mt-1 tabular-nums font-mono">Rp 0</div>
+              <div id="kpi-pagu-exp" class="text-xs text-slate-500 mt-2 tabular-nums">Pagu RKAS: Rp 0</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs border-l-4 border-l-emerald-600">
+              <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Saldo Kas Realisasi</div>
+              <div id="kpi-saldo" class="text-2xl font-bold text-emerald-700 mt-1 tabular-nums font-mono">Rp 0</div>
+              <div class="text-xs text-slate-500 mt-2">Selisih Masuk - Keluar</div>
+            </div>
+            <div class="bg-navy-900 text-white rounded-xl border border-navy-800 p-5 shadow-xs">
+              <div class="text-xs font-semibold text-gold-400 uppercase tracking-wide">Proyeksi Surplus RKAS</div>
+              <div id="kpi-surplus-85" class="text-2xl font-bold text-white mt-1 tabular-nums font-mono">Rp 0</div>
+              <div id="kpi-surplus-100" class="text-xs text-slate-300 mt-2 tabular-nums">Skenario 100%: Rp 0</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs">
+              <div class="mb-3">
+                <h2 class="font-semibold text-navy-900 text-sm">Komposisi Pagu Pendapatan (100%)</h2>
+                <p class="text-xs text-slate-500">6 kategori sumber penerimaan sekolah</p>
+              </div>
+              <div class="h-64">
+                <canvas id="chart-income"></canvas>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs">
+              <div class="mb-3">
+                <h2 class="font-semibold text-navy-900 text-sm">6 Pos Pengeluaran Terbesar</h2>
+                <p class="text-xs text-slate-500">Perbandingan Pagu dan Realisasi</p>
+              </div>
+              <div class="h-64">
+                <canvas id="chart-expense"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+              <div class="px-5 py-3.5 bg-navy-900 text-white flex items-center justify-between">
+                <div>
+                  <h2 class="font-semibold text-sm">Pendapatan per Kategori</h2>
+                  <p class="text-[11px] text-slate-300">6 kategori penerimaan</p>
+                </div>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gold-400 text-navy-950">Akuntan</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                    <tr>
+                      <th class="px-4 py-2.5 text-left">Kategori</th>
+                      <th class="px-4 py-2.5 text-right">Pagu (100%)</th>
+                      <th class="px-4 py-2.5 text-right">Realisasi</th>
+                      <th class="px-4 py-2.5 text-right">%</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-inc-body" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+              <div class="px-5 py-3.5 bg-navy-900 text-white flex items-center justify-between">
+                <div>
+                  <h2 class="font-semibold text-sm">Pengeluaran per Kategori</h2>
+                  <p class="text-[11px] text-slate-300">22 kategori belanja</p>
+                </div>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gold-400 text-navy-950">Admin Sekolah</span>
+              </div>
+              <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-50 text-slate-600 text-xs uppercase sticky top-0">
+                    <tr>
+                      <th class="px-4 py-2.5 text-left">Kategori</th>
+                      <th class="px-4 py-2.5 text-right">Pagu</th>
+                      <th class="px-4 py-2.5 text-right">Realisasi</th>
+                      <th class="px-4 py-2.5 text-right">%</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-exp-body" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: PENDAPATAN (KHUSUS AKUNTAN) -->
+        <section id="tab-pendapatan" class="tab-panel hidden space-y-6">
+          <div id="inc-form-card" class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs border-t-4 border-t-navy-800">
+            <h2 class="font-semibold text-navy-900 mb-4">Catat Pendapatan</h2>
+            <form id="inc-form" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Kategori Utama</label>
+                <select id="inc-category" name="category_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none focus:ring-2 focus:ring-gold-400/40"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Pos Pendapatan</label>
+                <select id="inc-pos-select" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none focus:ring-2 focus:ring-gold-400/40"></select>
+                <input id="inc-pos-custom" type="text" placeholder="Tulis nama pos pendapatan..." class="hidden mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Unit Jenjang</label>
+                <select name="unit_jenjang" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                  <option value="SMP">SMP Islam Mumtaz</option>
+                  <option value="SMA">SMA Islam Mumtaz</option>
+                  <option value="Bersama">Bersama (SMP & SMA)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Tanggal Penerimaan</label>
+                <input name="tanggal" type="date" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Nominal (Rp)</label>
+                <input name="nominal" type="text" inputmode="numeric" required placeholder="Contoh: 10.000.000" class="nominal-input w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-navy-700 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Metode Penerimaan</label>
+                <select name="metode" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                  <option value="Transfer">Transfer</option>
+                  <option value="Tunai">Tunai</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Keterangan / Nama Siswa</label>
+                <input name="keterangan" type="text" placeholder="Contoh: SPP Juli 2026 Kelas 7" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none" />
+              </div>
+              <div class="flex items-end">
+                <button type="submit" class="w-full rounded-lg bg-navy-900 hover:bg-navy-800 text-gold-400 font-semibold py-2 px-4 text-sm transition cursor-pointer">
+                  Simpan Pendapatan
+                </button>
+              </div>
+            </form>
+            <div id="inc-msg" class="hidden mt-3 text-sm rounded-lg px-3 py-2"></div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <h3 class="font-semibold text-navy-900">Daftar Pendapatan</h3>
+              <input id="inc-search" type="search" placeholder="Cari pos atau keterangan..." class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm w-full sm:w-64 focus:border-navy-700 focus:outline-none" />
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-navy-900 text-white text-xs uppercase">
+                  <tr>
+                    <th class="px-4 py-3 text-left">Tanggal</th>
+                    <th class="px-4 py-3 text-left">Kategori</th>
+                    <th class="px-4 py-3 text-left">Pos & Keterangan</th>
+                    <th class="px-4 py-3 text-left">Unit / Metode</th>
+                    <th class="px-4 py-3 text-right">Nominal</th>
+                    <th class="px-4 py-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="inc-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: PENGELUARAN -->
+        <section id="tab-pengeluaran" class="tab-panel hidden space-y-6">
+          <div id="exp-readonly-banner" class="hidden rounded-xl border border-navy-200 bg-navy-50 px-4 py-3 text-sm text-navy-900">
+            Akses lihat saja. Anda masuk sebagai <strong>Akuntan</strong>, sehingga hanya dapat melihat laporan pengeluaran yang dicatat oleh <strong>Admin Sekolah</strong>.
+          </div>
+
+          <div id="exp-form-card" class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs border-t-4 border-t-gold-500">
+            <h2 class="font-semibold text-navy-900 mb-4">Catat Pengeluaran & Unggah Bukti Pembelian</h2>
+            <form id="exp-form" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Kategori Utama</label>
+                <select id="exp-category" name="category_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none focus:ring-2 focus:ring-gold-400/40"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Pos Pengeluaran Utama</label>
+                <select id="exp-pos-select" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none focus:ring-2 focus:ring-gold-400/40"></select>
+                <input id="exp-pos-custom" type="text" placeholder="Tulis nama pos pengeluaran..." class="hidden mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Unit Jenjang</label>
+                <select name="unit_jenjang" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                  <option value="Bersama">Bersama (SMP & SMA)</option>
+                  <option value="SMP">SMP Islam Mumtaz</option>
+                  <option value="SMA">SMA Islam Mumtaz</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Tanggal Pengeluaran</label>
+                <input name="tanggal" type="date" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Nominal (Rp)</label>
+                <input name="nominal" type="text" inputmode="numeric" required placeholder="Contoh: 10.000.000" class="nominal-input w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-navy-700 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Metode Pembayaran</label>
+                <select name="metode" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                  <option value="Transfer">Transfer</option>
+                  <option value="Tunai">Tunai</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Keterangan / Nama Toko</label>
+                <input name="keterangan" type="text" placeholder="Contoh: Beli 10 rim HVS F4 di Toko ATK" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-navy-800 mb-1">Bukti Pembelian (JPG, PNG, WEBP, PDF · maks. 15 MB)</label>
+                <div class="flex flex-col gap-2">
+                  <input id="exp-bukti" name="bukti" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-navy-900 file:text-gold-400 hover:file:bg-navy-800 cursor-pointer" />
+                  <button id="btn-open-camera" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-navy-800 bg-navy-50 hover:bg-navy-100 text-navy-900 text-xs font-semibold py-2 px-3 transition cursor-pointer">
+                    <svg class="w-4 h-4 text-navy-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span>Ambil Foto Kamera (Bingkai 1/4 A4)</span>
+                  </button>
+                  <input id="exp-camera-fallback" type="file" accept="image/*" capture="environment" class="hidden" />
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">Semua berkas otomatis dikonversi ke JPG (maks. 1080p, kualitas 80%).</p>
+              </div>
+
+              <div id="exp-preview-wrap" class="hidden md:col-span-2 rounded-lg border border-dashed border-gold-500 bg-gold-100/30 p-3 flex items-center gap-4">
+                <img id="exp-preview-img" src="" alt="Pratinjau bukti" class="hidden w-20 h-20 object-cover rounded-lg border border-slate-200" />
+                <div id="exp-preview-pdf" class="hidden w-20 h-20 rounded-lg border border-navy-200 bg-navy-900 text-gold-400 flex flex-col items-center justify-center text-xs font-bold shrink-0">
+                  <span>PDF</span>
+                </div>
+                <div class="text-xs text-slate-600">
+                  <div class="font-semibold text-navy-900">Pratinjau Berkas Bukti</div>
+                  <div id="exp-preview-name" class="mt-0.5"></div>
+                  <button type="button" id="exp-preview-clear" class="mt-1.5 text-rose-600 hover:underline cursor-pointer">Hapus berkas</button>
+                </div>
+              </div>
+
+              <div class="md:col-span-3 flex justify-end">
+                <button type="submit" class="rounded-lg bg-gold-500 hover:bg-gold-600 text-navy-950 font-bold py-2.5 px-6 text-sm shadow-sm transition cursor-pointer">
+                  Simpan Pengeluaran
+                </button>
+              </div>
+            </form>
+            <div id="exp-msg" class="hidden mt-3 text-sm rounded-lg px-3 py-2"></div>
+          </div>
+
+          <!-- PANEL CETAK & EKSPOR PDF BUKTI PEMBELIAN -->
+          <div id="exp-print-card" class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs">
+            <div class="mb-4">
+              <h3 class="font-semibold text-navy-900">Cetak & Ekspor PDF Bukti Pembelian</h3>
+              <p class="text-xs text-slate-500">Pilih rentang tanggal dan ukuran kertas. Setiap halaman memuat 4 bukti pembelian.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+              <div>
+                <label for="print-start" class="block text-xs font-semibold text-navy-800 mb-1">Dari Tanggal</label>
+                <input id="print-start" type="date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none" />
+              </div>
+              <div>
+                <label for="print-end" class="block text-xs font-semibold text-navy-800 mb-1">Sampai Tanggal</label>
+                <input id="print-end" type="date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none" />
+              </div>
+              <div>
+                <label for="print-paper" class="block text-xs font-semibold text-navy-800 mb-1">Ukuran Kertas</label>
+                <select id="print-paper" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                  <option value="A4">A4 (210 x 297 mm)</option>
+                  <option value="F4">F4 (215 x 330 mm)</option>
+                </select>
+              </div>
+              <div>
+                <button id="btn-print-receipts" type="button" class="w-full rounded-lg bg-navy-900 hover:bg-navy-800 text-gold-400 font-semibold py-2 px-4 text-sm transition cursor-pointer flex items-center justify-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-12 0h12v4H6v-4z"/></svg>
+                  <span>Cetak</span>
+                </button>
+              </div>
+              <div>
+                <button id="btn-export-pdf" type="button" class="w-full rounded-lg bg-gold-500 hover:bg-gold-600 text-navy-950 font-bold py-2 px-4 text-sm transition cursor-pointer flex items-center justify-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  <span>Ekspor PDF</span>
+                </button>
+              </div>
+            </div>
+            <div id="print-msg" class="hidden mt-3 text-sm rounded-lg px-3 py-2"></div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <h3 class="font-semibold text-navy-900">Daftar Pengeluaran</h3>
+              <input id="exp-search" type="search" placeholder="Cari pos atau keterangan..." class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm w-full sm:w-64 focus:border-navy-700 focus:outline-none" />
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-navy-900 text-white text-xs uppercase">
+                  <tr>
+                    <th class="px-4 py-3 text-left">Tanggal</th>
+                    <th class="px-4 py-3 text-left">Kategori</th>
+                    <th class="px-4 py-3 text-left">Pos & Keterangan</th>
+                    <th class="px-4 py-3 text-center">Bukti Gambar</th>
+                    <th class="px-4 py-3 text-right">Nominal</th>
+                    <th class="px-4 py-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="exp-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: POS ANGGARAN (KHUSUS AKUNTAN) -->
+        <section id="tab-pos" class="tab-panel hidden space-y-6">
+          <div class="bg-navy-900 text-white rounded-xl border border-navy-800 p-5 shadow-xs">
+            <h2 class="font-semibold text-gold-400">Struktur Kategori Utama & Pos-Pos Anggaran</h2>
+          </div>
+          <div id="pos-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- TAB: LAPORAN AKUNTANSI (KHUSUS AKUNTAN - STANDAR ISAK 35) -->
+        <section id="tab-laporan" class="tab-panel hidden space-y-6">
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs border-t-4 border-t-navy-800">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="font-semibold text-navy-900">Laporan Akuntansi Sekolah (ISAK 35)</h2>
+                <p class="text-xs text-slate-500">Laporan Aktivitas, Posisi Keuangan (Neraca), Arus Kas, Neraca Saldo, Buku Besar, dan Jurnal Umum.</p>
+              </div>
+              <button id="btn-export-acc-pdf" type="button" class="rounded-lg bg-gold-500 hover:bg-gold-600 text-navy-950 font-bold py-2 px-4 text-sm transition cursor-pointer flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span>Unduh PDF Laporan</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+              <div>
+                <label for="rep-start" class="block text-xs font-semibold text-navy-800 mb-1">Dari Tanggal (Opsional)</label>
+                <input id="rep-start" type="date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none" />
+              </div>
+              <div>
+                <label for="rep-end" class="block text-xs font-semibold text-navy-800 mb-1">Sampai Tanggal (Opsional)</label>
+                <input id="rep-end" type="date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none" />
+              </div>
+              <div>
+                <button id="btn-rep-filter" type="button" class="w-full rounded-lg bg-navy-900 hover:bg-navy-800 text-gold-400 font-semibold py-2 px-4 text-sm transition cursor-pointer">
+                  Tampilkan Periode
+                </button>
+              </div>
+              <div>
+                <button id="btn-rep-reset" type="button" class="w-full rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium py-2 px-4 text-sm transition cursor-pointer">
+                  Semua Periode
+                </button>
+              </div>
+            </div>
+            <div id="rep-msg" class="hidden mt-3 text-sm rounded-lg px-3 py-2"></div>
+          </div>
+
+          <!-- Sub-navigasi Laporan Akuntansi -->
+          <div class="flex flex-wrap gap-2">
+            <button data-rep-tab="aktivitas" class="rep-tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer transition">Laporan Aktivitas</button>
+            <button data-rep-tab="neraca" class="rep-tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer transition">Posisi Keuangan (Neraca)</button>
+            <button data-rep-tab="aruskas" class="rep-tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer transition">Arus Kas</button>
+            <button data-rep-tab="neracasaldo" class="rep-tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer transition">Neraca Saldo</button>
+            <button data-rep-tab="bukubesar" class="rep-tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer transition">Buku Besar</button>
+            <button data-rep-tab="jurnal" class="rep-tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer transition">Jurnal Umum</button>
+          </div>
+
+          <div id="rep-content" class="space-y-6"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- AREA KHUSUS CETAK BUKTI -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- MODAL PERBESAR GAMBAR -->
+  <div id="img-modal" class="hidden fixed inset-0 z-50 bg-navy-950/85 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl border border-gold-400/40">
+      <div class="px-4 py-3 bg-navy-900 text-white flex items-center justify-between">
+        <span id="img-modal-title" class="font-semibold text-sm text-gold-400">Bukti Pembelian</span>
+        <button id="img-modal-close" type="button" class="text-slate-300 hover:text-white text-sm font-medium px-2 py-1 cursor-pointer">Tutup</button>
+      </div>
+      <div class="p-4 bg-slate-100 flex justify-center max-h-[80vh] overflow-auto">
+        <img id="img-modal-src" src="" alt="Bukti Transaksi" class="max-w-full max-h-[72vh] rounded-lg object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KAMERA (BINGKAI 1/4 A4 · ANDROID & IOS) -->
+  <div id="camera-modal" class="hidden fixed inset-0 z-50 bg-navy-950/90 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-gold-400/40">
+      <div class="px-4 py-3 bg-navy-900 text-white flex items-center justify-between">
+        <div>
+          <div class="font-semibold text-sm text-gold-400">Kamera Bukti Nota (1/4 A4)</div>
+          <div class="text-[11px] text-slate-300">Rasio 210 x 297 mm agar pas saat dicetak 4 bukti/halaman</div>
+        </div>
+        <button id="cam-close" type="button" class="text-slate-300 hover:text-white text-sm font-medium px-2 py-1 cursor-pointer">Tutup</button>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <!-- Langkah 1: Minta Izin Kamera -->
+        <div id="cam-permission-box" class="space-y-3 text-center py-4">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-navy-50 text-navy-900 border border-navy-200">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </div>
+          <h3 class="font-semibold text-navy-900 text-sm">Izin Akses Kamera Diperlukan</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Aplikasi membutuhkan izin kamera untuk memotret nota atau bukti transfer. Saat dialog muncul di perangkat <strong>Android</strong> atau <strong>iOS</strong> Anda, pilih <strong>Izinkan</strong>.
+          </p>
+          <button id="btn-request-cam" type="button" class="w-full rounded-lg bg-navy-900 hover:bg-navy-800 text-gold-400 font-semibold py-2.5 px-4 text-sm transition cursor-pointer">
+            Izinkan &amp; Buka Kamera
+          </button>
+        </div>
+
+        <!-- Langkah 2: Viewfinder Live Bingkai 1/4 A4 -->
+        <div id="cam-live-box" class="hidden space-y-3">
+          <div class="relative mx-auto w-full max-w-[280px] aspect-[210/297] bg-black rounded-xl overflow-hidden shadow-inner border-2 border-gold-400">
+            <video id="cam-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            <!-- Panduan sudut 1/4 A4 -->
+            <div class="pointer-events-none absolute inset-3 border-2 border-dashed border-gold-400/90 rounded-lg flex items-end justify-center p-2">
+              <span class="bg-navy-950/75 text-gold-400 text-[10px] font-semibold px-2 py-0.5 rounded">
+                Bingkai 1/4 A4 · Posisikan nota di dalam kotak
+              </span>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-cam-switch" type="button" class="flex-1 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium py-2 px-3 text-xs transition cursor-pointer">
+              Putar Kamera
+            </button>
+            <button id="btn-cam-capture" type="button" class="flex-[2] rounded-lg bg-gold-500 hover:bg-gold-600 text-navy-950 font-bold py-2 px-4 text-sm transition cursor-pointer">
+              Ambil Foto
+            </button>
+          </div>
+        </div>
+
+        <!-- Langkah 3: Tinjau Hasil Foto -->
+        <div id="cam-review-box" class="hidden space-y-3">
+          <div class="mx-auto w-full max-w-[280px] aspect-[210/297] bg-slate-100 rounded-xl overflow-hidden border-2 border-navy-800">
+            <img id="cam-captured-img" src="" alt="Hasil foto 1/4 A4" class="w-full h-full object-contain" />
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-cam-retake" type="button" class="flex-1 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium py-2 px-3 text-xs transition cursor-pointer">
+              Foto Ulang
+            </button>
+            <button id="btn-cam-use" type="button" class="flex-[2] rounded-lg bg-navy-900 hover:bg-navy-800 text-gold-400 font-bold py-2 px-4 text-sm transition cursor-pointer">
+              Gunakan Foto Ini
+            </button>
+          </div>
+        </div>
+
+        <!-- Pesan Error & Fallback Kamera Bawaan HP -->
+        <div id="cam-error-box" class="hidden space-y-3">
+          <div id="cam-error-text" class="rounded-lg bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700 leading-relaxed"></div>
+          <button id="btn-cam-native-fallback" type="button" class="w-full rounded-lg bg-gold-500 hover:bg-gold-600 text-navy-950 font-semibold py-2.5 px-4 text-xs transition cursor-pointer">
+            Gunakan Kamera Bawaan HP (Android / iOS)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

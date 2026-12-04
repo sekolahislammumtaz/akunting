@@ -1,0 +1,24 @@
+{
+  "name": "akunting-mz",
+  "version": "1.0.0",
+  "description": "Aplikasi Akunting & Realisasi RKAS Sekolah Islam Mumtaz",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/api.test.js"
+  },
+  "keywords": [
+    "rkas",
+    "akunting",
+    "sekolah-islam-mumtaz"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.1.0",
+    "multer": "^2.0.0",
+    "mupdf": "^1.28.6",
+    "pdfkit": "^0.21.0",
+    "sharp": "^0.35.6"
+  }
+}

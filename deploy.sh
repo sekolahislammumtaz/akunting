@@ -41,7 +41,8 @@ if [ ! -d "$APP_DIR/.git" ]; then
   TMP_DIR="$(mktemp -d)"
   trap 'rm -rf "$TMP_DIR"' EXIT
   git clone --branch "$BRANCH" "$REPO_URL" "$TMP_DIR/repo"
-  cp -a "$TMP_DIR/repo/." "$APP_DIR/"
+  # deploy.sh yang sedang berjalan tidak ikut ditimpa.
+  tar -C "$TMP_DIR/repo" --exclude=./deploy.sh -cf - . | tar -C "$APP_DIR" -xf -
   rm -rf "$TMP_DIR"
   trap - EXIT
 fi

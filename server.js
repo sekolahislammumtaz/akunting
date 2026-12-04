@@ -715,8 +715,10 @@ export function createApp({
   return { app, db };
 }
 
+// PM2 menjalankan script lewat ProcessContainerFork.js, jadi argv[1] bukan file ini.
 const isMain =
-  process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+  Boolean(process.env.pm_id) ||
+  (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href);
 
 if (isMain) {
   const PORT = Number(process.env.PORT || 3100);

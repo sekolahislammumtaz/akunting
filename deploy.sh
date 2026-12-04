@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tarik kode terbaru dari GitHub lalu deploy ke server Ubuntu.
 # Pemakaian: ./deploy.sh
-# Variabel opsional: DEPLOY_BRANCH (default main), APP_DOMAIN (default _).
+# Variabel opsional: DEPLOY_BRANCH (default main), APP_DOMAIN (default _),
+# DEPLOY_REPO (default https://github.com/sekolahislammumtaz/akunting.git).
 
 set -euo pipefail
 
@@ -10,6 +11,7 @@ APP_PORT="3014"
 APP_BIND="0.0.0.0"
 BRANCH="${DEPLOY_BRANCH:-main}"
 SERVER_NAME="${APP_DOMAIN:-_}"
+REPO_URL="${DEPLOY_REPO:-https://github.com/sekolahislammumtaz/akunting.git}"
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -33,6 +35,17 @@ if ! command -v pm2 >/dev/null 2>&1; then
 fi
 
 # --- 2. Pull dari GitHub ---
+# Server bisa saja hanya punya salinan zip skrip ini, tanpa .git.
+if [ ! -d "$APP_DIR/.git" ]; then
+  log "Belum ada repo git di $APP_DIR, mengambil salinan dari $REPO_URL"
+  TMP_DIR="$(mktemp -d)"
+  trap 'rm -rf "$TMP_DIR"' EXIT
+  git clone --branch "$BRANCH" "$REPO_URL" "$TMP_DIR/repo"
+  cp -a "$TMP_DIR/repo/." "$APP_DIR/"
+  rm -rf "$TMP_DIR"
+  trap - EXIT
+fi
+
 log "Menarik kode dari origin/$BRANCH"
 git fetch origin "$BRANCH"
 git checkout "$BRANCH"

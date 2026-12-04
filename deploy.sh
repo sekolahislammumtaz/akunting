@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Tarik kode terbaru dari GitHub lalu deploy ke server Ubuntu.
+# Pemakaian: ./deploy.sh
+# Variabel opsional: DEPLOY_BRANCH (default main), APP_DOMAIN (default _).
+
+set -euo pipefail
+
+APP_NAME="akunting"
+APP_PORT="3014"
+APP_BIND="0.0.0.0"
+BRANCH="${DEPLOY_BRANCH:-main}"
+SERVER_NAME="${APP_DOMAIN:-_}"
+APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+log() { printf '\n==> %s\n' "$*"; }
+fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
+cd "$APP_DIR"
+
+# --- 1. Prasyarat ---
+command -v node >/dev/null 2>&1 || fail "Node.js belum terpasang."
+command -v npm >/dev/null 2>&1 || fail "npm belum terpasang."
+command -v git >/dev/null 2>&1 || fail "git belum terpasang."
+
+NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
+if [ "$NODE_MAJOR" -lt 22 ]; then
+  fail "Butuh Node.js 22 atau lebih baru karena aplikasi memakai node:sqlite. Versi sekarang: $(node -v)"
+fi
+
+if ! command -v pm2 >/dev/null 2>&1; then
+  log "PM2 belum ada, memasang lewat npm global"
+  sudo npm install -g pm2
+fi
+
+# --- 2. Pull dari GitHub ---
+log "Menarik kode dari origin/$BRANCH"
+git fetch origin "$BRANCH"
+git checkout "$BRANCH"
+git pull --ff-only origin "$BRANCH"
+
+# --- 3. Dependensi dan build ---
+log "Memasang dependensi"
+npm ci
+
+log "Menjalankan build bila ada"
+npm run build --if-present
+
+# --- 4. SESSION_SECRET ---
+# Sesi HMAC butuh secret tetap, kalau tidak semua sesi hangus tiap restart.
+if [ ! -f .env ]; then
+  log "Membuat .env dengan SESSION_SECRET acak"
+  umask 077
+  printf 'SESSION_SECRET=%s\n' "$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')" > .env
+fi
+
+set -a
+# shellcheck disable=SC1091
+. ./.env
+set +a
+
+# --- 5. PM2 ---
+log "Menjalankan aplikasi lewat PM2 dengan nama $APP_NAME"
+HOST="$APP_BIND" PORT="$APP_PORT" pm2 startOrReload ecosystem.config.cjs --update-env
+pm2 save
+pm2 describe "$APP_NAME" >/dev/null || fail "PM2 gagal menjalankan $APP_NAME."
+
+log "Menunggu aplikasi siap di 127.0.0.1:$APP_PORT"
+READY=0
+for _ in $(seq 1 30); do
+  if curl -fsS -o /dev/null "http://127.0.0.1:$APP_PORT/"; then
+    READY=1
+    break
+  fi
+  sleep 1
+done
+[ "$READY" -eq 1 ] || fail "Aplikasi tidak merespons di port $APP_PORT. Cek: pm2 logs $APP_NAME"
+log "Aplikasi siap"
+
+# --- 6. Nginx ---
+if command -v nginx >/dev/null 2>&1; then
+  log "Menulis konfigurasi Nginx /etc/nginx/sites-available/$APP_NAME"
+  sudo tee "/etc/nginx/sites-available/$APP_NAME" >/dev/null <<EOF
+server {
+    listen 80;
+    listen [::]:80;
+    server_name $SERVER_NAME;
+
+    client_max_body_size 20m;
+
+    location / {
+        proxy_pass http://127.0.0.1:$APP_PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 120s;
+    }
+}
+EOF
+
+  sudo ln -sfn "/etc/nginx/sites-available/$APP_NAME" "/etc/nginx/sites-enabled/$APP_NAME"
+  sudo nginx -t
+  sudo systemctl reload nginx
+else
+  log "Nginx tidak ditemukan, langkah konfigurasi Nginx dilewati"
+fi
+
+# --- 7. UFW ---
+if command -v ufw >/dev/null 2>&1; then
+  log "Membuka port $APP_PORT/tcp dan 80/tcp di UFW"
+  sudo ufw allow "$APP_PORT/tcp" comment "$APP_NAME app" >/dev/null
+  sudo ufw allow 80/tcp comment "nginx http" >/dev/null
+else
+  log "UFW tidak ditemukan, langkah firewall dilewati"
+fi
+
+log "Deploy selesai. Aplikasi berjalan di http://$APP_BIND:$APP_PORT"

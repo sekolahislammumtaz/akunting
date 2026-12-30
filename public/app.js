@@ -682,6 +682,11 @@ function renderTransactions() {
                     </button>`
                   : `<span class="text-xs text-slate-400">Tanpa bukti</span>`
               }
+              ${
+                isAdmin
+                  ? `<button type="button" data-upload-bukti-id="${t.id}" data-upload-bukti-label="${escapeHtml(t.pos_item)}" class="block mt-1 mx-auto text-xs text-navy-700 hover:underline cursor-pointer">${t.bukti_path ? 'Ganti' : 'Upload'}</button>`
+                  : ''
+              }
             </td>
             <td class="px-4 py-3 text-right font-semibold text-rose-700 tabular-nums font-mono whitespace-nowrap">${fmtRp(t.nominal)}</td>
             <td class="px-4 py-3 text-center">
@@ -1006,6 +1011,7 @@ async function startCamera() {
 }
 
 document.getElementById('btn-open-camera').addEventListener('click', () => {
+  cameraContext = 'new-transaction';
   pendingCamBlob = null;
   showCamStep('permission');
   camModal.classList.remove('hidden');
@@ -1073,11 +1079,21 @@ document.getElementById('btn-cam-use').addEventListener('click', () => {
   const file = new File([pendingCamBlob], `nota-kamera-${Date.now()}.jpg`, {
     type: 'image/jpeg',
   });
-  buktiInput.value = '';
-  capturedCameraFile = file;
-  setPreviewFile(file, 'Foto kamera 1/4 A4 · Siap disimpan');
-  camModal.classList.add('hidden');
-  stopCameraStream();
+  
+  if (cameraContext === 'update-bukti') {
+    uploadBuktiCameraFile = file;
+    camModal.classList.add('hidden');
+    stopCameraStream();
+    document.getElementById('upload-bukti-modal').classList.remove('hidden');
+    showFeedback('upload-bukti-msg', 'Foto siap diunggah. Klik Simpan Bukti.');
+    cameraContext = null;
+  } else {
+    buktiInput.value = '';
+    capturedCameraFile = file;
+    setPreviewFile(file, 'Foto kamera 1/4 A4 · Siap disimpan');
+    camModal.classList.add('hidden');
+    stopCameraStream();
+  }
 });
 
 document.getElementById('btn-cam-native-fallback').addEventListener('click', () => {
@@ -1262,6 +1278,18 @@ document.addEventListener('click', async (e) => {
     document.getElementById('img-modal-title').textContent = `Bukti: ${zoomBtn.dataset.zoomTitle}`;
     document.getElementById('img-modal').classList.remove('hidden');
   }
+
+  const uploadBuktiBtn = e.target.closest('[data-upload-bukti-id]');
+  if (uploadBuktiBtn) {
+    const txId = uploadBuktiBtn.dataset.uploadBuktiId;
+    const label = uploadBuktiBtn.dataset.uploadBuktiLabel;
+    document.getElementById('upload-bukti-modal-title').textContent = uploadBuktiBtn.textContent === 'Ganti' ? 'Ganti Bukti' : 'Upload Bukti';
+    document.getElementById('upload-bukti-label').textContent = `Transaksi: ${label}`;
+    document.getElementById('upload-bukti-modal').dataset.txId = txId;
+    document.getElementById('upload-bukti-file').value = '';
+    document.getElementById('upload-bukti-msg').classList.add('hidden');
+    document.getElementById('upload-bukti-modal').classList.remove('hidden');
+  }
 });
 
 document.getElementById('img-modal-close').addEventListener('click', () => {
@@ -1273,6 +1301,54 @@ document.getElementById('img-modal').addEventListener('click', (e) => {
   if (e.target.id === 'img-modal') {
     document.getElementById('img-modal').classList.add('hidden');
     document.getElementById('img-modal-src').src = '';
+  }
+});
+
+// Modal upload bukti
+let uploadBuktiCameraFile = null;
+let cameraContext = null; // 'new-transaction' atau 'update-bukti'
+
+const closeUploadBuktiModal = () => {
+  document.getElementById('upload-bukti-modal').classList.add('hidden');
+  document.getElementById('upload-bukti-file').value = '';
+  uploadBuktiCameraFile = null;
+  document.getElementById('upload-bukti-msg').classList.add('hidden');
+};
+
+document.getElementById('upload-bukti-modal-close').addEventListener('click', closeUploadBuktiModal);
+
+document.getElementById('upload-bukti-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'upload-bukti-modal') closeUploadBuktiModal();
+});
+
+document.getElementById('upload-bukti-camera-btn').addEventListener('click', () => {
+  cameraContext = 'update-bukti';
+  closeUploadBuktiModal();
+  pendingCamBlob = null;
+  showCamStep('permission');
+  camModal.classList.remove('hidden');
+});
+
+document.getElementById('upload-bukti-submit-btn').addEventListener('click', async () => {
+  const txId = document.getElementById('upload-bukti-modal').dataset.txId;
+  const fileInput = document.getElementById('upload-bukti-file');
+  const file = uploadBuktiCameraFile || fileInput.files?.[0];
+
+  if (!file) {
+    showFeedback('upload-bukti-msg', 'Pilih berkas bukti atau ambil foto.', true);
+    return;
+  }
+
+  const fd = new FormData();
+  fd.append('bukti', file);
+
+  try {
+    await api(`/api/transactions/${txId}/bukti`, { method: 'PATCH', body: fd });
+    closeUploadBuktiModal();
+    await refreshAll();
+    showFeedback('exp-msg', 'Bukti transaksi berhasil disimpan.');
+  } catch (err) {
+    showFeedback('upload-bukti-msg', err.message, true);
   }
 });
 

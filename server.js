@@ -749,6 +749,77 @@ export function createApp({
     res.json({ ok: true });
   });
 
+  app.patch('/api/transactions/:id/bukti', requireAuth, requireRole('admin'), (req, res) => {
+    upload.single('bukti')(req, res, async (err) => {
+      try {
+        if (err) {
+          return res.status(400).json({ error: err.message || 'Gagal mengunggah berkas.' });
+        }
+
+        const txId = Number(req.params.id);
+        const tx = db.prepare('SELECT * FROM transactions WHERE id = ?').get(txId);
+        if (!tx) {
+          return res.status(404).json({ error: 'Transaksi tidak ditemukan.' });
+        }
+
+        if (tx.type !== 'pengeluaran') {
+          return res.status(400).json({ error: 'Hanya transaksi pengeluaran yang dapat mengunggah bukti.' });
+        }
+
+        if (!req.file) {
+          return res.status(400).json({ error: 'Berkas bukti tidak ditemukan.' });
+        }
+
+        let buktiPath = null;
+        try {
+          const jpgBuffer = await convertBufferToJpg1080p(req.file.buffer, req.file.mimetype);
+          const filename = `bukti-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.jpg`;
+          fs.writeFileSync(path.join(uploadDir, filename), jpgBuffer);
+          buktiPath = `/uploads/${filename}`;
+        } catch (convErr) {
+          return res.status(400).json({
+            error: `Gagal memproses berkas bukti: ${convErr.message}`,
+          });
+        } finally {
+          req.file.buffer = null;
+        }
+
+        if (tx.bukti_path) {
+          const oldFile = path.join(uploadDir, path.basename(tx.bukti_path));
+          if (fs.existsSync(oldFile)) {
+            fs.unlinkSync(oldFile);
+          }
+        }
+
+        db.prepare('UPDATE transactions SET bukti_path = ? WHERE id = ?').run(buktiPath, txId);
+
+        const updated = db
+          .prepare(
+            `
+            SELECT
+              t.*,
+              c.sheet_name,
+              c.display_name AS category_name,
+              c.kode_akun,
+              u.name AS inputer_name,
+              u.role AS inputer_role
+            FROM transactions t
+            JOIN categories c ON c.id = t.category_id
+            JOIN users u ON u.id = t.created_by
+            WHERE t.id = ?
+          `
+          )
+          .get(txId);
+
+        res.json({ transaction: updated });
+      } finally {
+        if (req.file) {
+          req.file.buffer = null;
+        }
+      }
+    });
+  });
+
   return { app, db };
 }
 

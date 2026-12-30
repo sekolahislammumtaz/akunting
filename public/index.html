@@ -533,7 +533,30 @@
           <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
               <h3 class="font-semibold text-navy-900">Daftar Pengeluaran</h3>
-              <input id="exp-search" type="search" placeholder="Cari pos atau keterangan..." class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm w-full sm:w-64 focus:border-navy-700 focus:outline-none" />
+              <div class="flex gap-2 items-center flex-wrap">
+                <select id="exp-filter-month" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-navy-700 focus:outline-none">
+                  <option value="1">Januari</option>
+                  <option value="2">Februari</option>
+                  <option value="3">Maret</option>
+                  <option value="4">April</option>
+                  <option value="5">Mei</option>
+                  <option value="6">Juni</option>
+                  <option value="7">Juli</option>
+                  <option value="8">Agustus</option>
+                  <option value="9">September</option>
+                  <option value="10">Oktober</option>
+                  <option value="11">November</option>
+                  <option value="12">Desember</option>
+                </select>
+                <select id="exp-filter-year" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-navy-700 focus:outline-none">
+                  <option value="2024">2024</option>
+                  <option value="2025">2025</option>
+                  <option value="2026">2026</option>
+                  <option value="2027">2027</option>
+                  <option value="2028">2028</option>
+                </select>
+                <input id="exp-search" type="search" placeholder="Cari pos..." class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm w-full sm:w-48 focus:border-navy-700 focus:outline-none" />
+              </div>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-sm">

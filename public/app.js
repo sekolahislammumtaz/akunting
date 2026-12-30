@@ -648,8 +648,17 @@ function renderTransactions() {
 
   const isAdmin = state.user.role === 'admin';
   const expQuery = document.getElementById('exp-search').value.trim().toLowerCase();
+  const expMonth = Number(document.getElementById('exp-filter-month').value);
+  const expYear = Number(document.getElementById('exp-filter-year').value);
+  
   const expRows = state.transactions.filter((t) => {
     if (t.type !== 'pengeluaran') return false;
+    
+    // Filter bulan/tahun
+    const tDate = new Date(t.tanggal);
+    if (tDate.getMonth() + 1 !== expMonth || tDate.getFullYear() !== expYear) return false;
+    
+    // Filter search
     if (!expQuery) return true;
     return (
       t.sheet_name.toLowerCase().includes(expQuery) ||
@@ -1256,6 +1265,13 @@ document.getElementById('btn-export-pdf').addEventListener('click', async () => 
 
 document.getElementById('inc-search').addEventListener('input', renderTransactions);
 document.getElementById('exp-search').addEventListener('input', renderTransactions);
+document.getElementById('exp-filter-month').addEventListener('change', renderTransactions);
+document.getElementById('exp-filter-year').addEventListener('change', renderTransactions);
+
+// Set default bulan/tahun saat ini
+const now = new Date();
+document.getElementById('exp-filter-month').value = now.getMonth() + 1;
+document.getElementById('exp-filter-year').value = now.getFullYear();
 
 document.addEventListener('click', async (e) => {
   const delBtn = e.target.closest('[data-delete-id]');
